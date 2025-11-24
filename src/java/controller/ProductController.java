@@ -69,13 +69,26 @@ public class ProductController extends HttpServlet {
             page = Integer.parseInt(request.getParameter("page"));
         }
 
-        List<Product> list = productDAO.getAllProducts((page - 1) * recordsPerPage, recordsPerPage);
-        int noOfRecords = productDAO.countProducts();
+        String category = request.getParameter("category");
+        List<Product> list;
+        int noOfRecords;
+
+        if (category != null && !category.isEmpty()) {
+            list = productDAO.getProductsByCategory(category, (page - 1) * recordsPerPage, recordsPerPage);
+            noOfRecords = productDAO.countProductsByCategory(category);
+            request.setAttribute("currentCategory", category);
+        } else {
+            list = productDAO.getAllProducts((page - 1) * recordsPerPage, recordsPerPage);
+            noOfRecords = productDAO.countProducts();
+        }
+
         int noOfPages = (int) Math.ceil(noOfRecords * 1.0 / recordsPerPage);
+        List<String> categories = productDAO.getAllCategories();
 
         request.setAttribute("productList", list);
         request.setAttribute("noOfPages", noOfPages);
         request.setAttribute("currentPage", page);
+        request.setAttribute("categories", categories);
         request.getRequestDispatcher("views/product/product-list.jsp").forward(request, response);
     }
 
@@ -122,7 +135,7 @@ public class ProductController extends HttpServlet {
                 + "img";
         File uploadDir = new File(uploadPath);
         if (!uploadDir.exists())
-            uploadDir.mkdir();
+            uploadDir.mkdirs();
         filePart.write(uploadPath + File.separator + fileName);
 
         Product newProduct = new Product(name, price, description, fileName, category, stock);
@@ -148,7 +161,7 @@ public class ProductController extends HttpServlet {
                     + "img";
             File uploadDir = new File(uploadPath);
             if (!uploadDir.exists())
-                uploadDir.mkdir();
+                uploadDir.mkdirs();
             filePart.write(uploadPath + File.separator + fileName);
         } else {
             // Keep old image

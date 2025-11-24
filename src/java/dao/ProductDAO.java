@@ -140,6 +140,56 @@ public class ProductDAO {
         return false;
     }
 
+    public List<String> getAllCategories() {
+        List<String> list = new ArrayList<>();
+        String query = "SELECT DISTINCT category FROM PRODUCT WHERE category IS NOT NULL AND category != ''";
+        try (Connection conn = DBConnect.getConnection();
+                PreparedStatement ps = conn.prepareStatement(query);
+                ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                list.add(rs.getString("category"));
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return list;
+    }
+
+    public List<Product> getProductsByCategory(String category, int offset, int limit) {
+        List<Product> list = new ArrayList<>();
+        String query = "SELECT * FROM PRODUCT WHERE category = ? LIMIT ? OFFSET ?";
+        try (Connection conn = DBConnect.getConnection();
+                PreparedStatement ps = conn.prepareStatement(query)) {
+            ps.setString(1, category);
+            ps.setInt(2, limit);
+            ps.setInt(3, offset);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(mapResultSetToProduct(rs));
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return list;
+    }
+
+    public int countProductsByCategory(String category) {
+        String query = "SELECT COUNT(*) FROM PRODUCT WHERE category = ?";
+        try (Connection conn = DBConnect.getConnection();
+                PreparedStatement ps = conn.prepareStatement(query)) {
+            ps.setString(1, category);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt(1);
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return 0;
+    }
+
     private Product mapResultSetToProduct(ResultSet rs) throws SQLException {
         return new Product(
                 rs.getInt("id"),
